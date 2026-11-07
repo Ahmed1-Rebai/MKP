@@ -1,0 +1,385 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.45cm,top=1.5cm,bottom=1.55cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{navy}{RGB}{18,53,91}
+\definecolor{emerald}{RGB}{27,158,119}
+\definecolor{softgray}{RGB}{244,246,249}
+\definecolor{bordergray}{RGB}{195,202,212}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    citecolor=navy,
+    urlcolor=navy
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize \textbf{Faculté des Sciences de Sfax (FSS)} --- Section I2 (Ingénierie des Données) --- Mini-Projet MKP 2026}
+\fancyhead[R]{\footnotesize A. Rebai \& M. Hammemi}
+\fancyfoot[C]{\footnotesize Page \thepage\ sur 6}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\titlespacing*{\section}{0pt}{7pt}{3.5pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2.5pt}
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{0.5em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{navy}}{\thesubsection}{0.5em}{}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlist[itemize]{nosep,leftmargin=1.4em}
+\setlist[enumerate]{nosep,leftmargin=1.5em}
+
+\begin{document}
+
+% ============================================================================
+% EN-TÊTE INSTITUTIONNEL
+% ============================================================================
+\begin{center}
+    {\scshape\footnotesize République Tunisienne $\cdot$ Ministère de l'Enseignement Supérieur et de la Recherche Scientifique}\\[1pt]
+    {\scshape\small \textbf{Université de Sfax --- Faculté des Sciences de Sfax (FSS)}}\\[1pt]
+    {\footnotesize Département d'Informatique et des Communications $\cdot$ Filière : \textbf{Section I2 --- 2\textsuperscript{ème} année Ingénierie des Données}}\\[5pt]
+    \colorbox{softgray}{%
+        \parbox{0.97\textwidth}{%
+            \centering\vspace{4pt}
+            {\Large\bfseries\color{navy} Résolution du Problème de Sac à Dos Multidimensionnel (MKP)\\[2pt]
+            par Algorithme Évolutionnaire d'Inspiration Quantique (QEA) et Hybridation Mémétique Duale à Soulagement Plafonné (HQEA)}\\[5pt]
+            {\small \textbf{Binôme :} Ahmed \textsc{Rebai} \& Mohamed \textsc{Hammemi} \quad|\quad
+            \textbf{Cours :} Heuristiques et Métaheuristiques (\textbf{Mme Sameh \textsc{Kessentini}}) \quad|\quad \textbf{Décembre 2026}}
+            \vspace{3pt}
+        }%
+    }
+\end{center}
+\vspace{-4pt}
+
+% ============================================================================
+% SECTION 1 : PRÉSENTATION DE LA MÉTAHEURISTIQUE CHOISIE
+% ============================================================================
+\section{Présentation de la métaheuristique choisie : QEA (\textit{Quantum-Inspired Evolutionary Algorithm})}
+
+\textbf{Formulation du problème et fonction coût du benchmark.}
+Le problème de sac à dos multidimensionnel 0-1 (\textit{Multidimensional Knapsack Problem}, MKP), NP-difficile au sens fort \cite{freville2004,chu1998}, consiste à sélectionner un sous-ensemble d'objets $x = (x_1, \dots, x_N)^\top \in \{0,1\}^N$ maximisant le profit total $z(x) = \sum_{j=1}^N p_j x_j$ sous $M$ contraintes conjointes de capacité $\sum_{j=1}^N a_{ij} x_j \le b_i$ ($\forall i \in \{1,\dots,M\}$), avec $p_j > 0$, $a_{ij} \ge 0$ et $b_i > 0$. Dans le cadre du benchmark de la compétition 2026 (\texttt{F01} à \texttt{F30}, issues du jeu \texttt{WEISH01}--\texttt{WEISH30} de Shih \cite{shih1979} dans l'OR-Library, avec $M=5$ et $N \in [30, 90]$), le problème est formulé en \textbf{minimisation} via une fonction objectif pénalisée extérieure ($\beta = 10^5$) :
+\begin{equation}
+    \min_{x \in \{0,1\}^N} f(x) = -\left( \sum_{j=1}^N p_j x_j - \beta \sum_{i=1}^M \max\!\left(0,\, \sum_{j=1}^N a_{ij} x_j - b_i\right) \right), \qquad \beta = 10^5.
+    \label{eq:mkp_obj}
+\end{equation}
+Pour toute solution réalisable ($Ax \le b$), la pénalité s'annule et $f(x) = -p^\top x < 0$.
+
+\textbf{Principe général et source d'inspiration quantique.}
+Introduite par Han et Kim en 2002 dans \textit{IEEE Transactions on Evolutionary Computation} \cite{han2002} puis consolidée en 2004 \cite{han2004}, la métaheuristique \textbf{QEA} (\textit{Quantum-Inspired Evolutionary Algorithm}) transpose sur calculateur classique trois principes fondamentaux de l'informatique quantique :
+\begin{enumerate}
+    \item \textbf{Superposition d'états et représentation par Q-bits :} l'unité élémentaire d'information est le \textit{Q-bit}, défini par un vecteur d'état $|\psi_j\rangle = \alpha_j |0\rangle + \beta_j |1\rangle \in \mathbb{C}^2$ vérifiant la condition de normalisation $|\alpha_j|^2 + |\beta_j|^2 = 1$, où $|\alpha_j|^2$ et $|\beta_j|^2$ mesurent respectivement les probabilités d'observer l'état $|0\rangle$ (objet exclu) et l'état $|1\rangle$ (objet sélectionné). Un individu quantique $q_i$ de longueur $N$ est un registre de $N$ Q-bits paramétré de façon équivalente dans le premier quadrant par ses angles $\theta_i = (\theta_{i1},\dots,\theta_{iN}) \in [0,\pi/2]^N$ tels que $\alpha_{ij} = \cos\theta_{ij}$ et $\beta_{ij} = \sin\theta_{ij}$. Un seul individu quantique encode ainsi simultanément une distribution de probabilité sur les $2^N$ sommets de l'hypercube $\{0,1\}^N$.
+    \item \textbf{Observation (effondrement de la fonction d'onde) :} à chaque génération $t$, chaque individu quantique $q_i^{(t)}$ est projeté en une solution binaire classique $x_i^{(t)} \in \{0,1\}^N$ par tirage de Bernoulli indépendant : $x_{ij}^{(t)} = 1$ si $u_{ij} < \sin^2(\theta_{ij}^{(t)})$ avec $u_{ij} \sim \mathcal{U}(0,1)$, et $0$ sinon.
+    \item \textbf{Interférence quantique par portes de rotation unitaires :} au lieu des opérateurs génétiques classiques de croisement et de mutation (BGA) ou de vitesse continue projetée par sigmoïde (BPSO), l'évolution de la population est gouvernée par une porte de rotation unitaire $U(\Delta\theta_{ij}) = \bigl[\begin{smallmatrix}\cos\Delta\theta_{ij} & -\sin\Delta\theta_{ij}\\ \sin\Delta\theta_{ij} & \cos\Delta\theta_{ij}\end{smallmatrix}\bigr]$ qui amplifie progressivement l'amplitude de probabilité des états associés à un attracteur élite $b_i \in \{0,1\}^N$ structuré en sous-groupes communicants (migrations locales et globales).
+\end{enumerate}
+Conçue originellement par Han et Kim pour le problème du sac à dos \cite{han2002,patvardhan2016}, la QEA est nativement binaire et offre un cadre probabiliste idéal pour une hybridation mémétique de haut niveau sur le MKP.
+
+% ============================================================================
+% SECTION 2 : DESCRIPTION DÉTAILLÉE DE LA MÉTHODE INITIALE (QEA)
+% ============================================================================
+\section{Description détaillée de la méthode initiale : QEA canonique (Han \& Kim, 2002)}
+
+\textbf{Principe de fonctionnement et étapes.}
+La version initiale (\texttt{qea}) implémente fidèlement l'algorithme canonique de Han \& Kim \cite{han2002} sans aucune connaissance spécifique des matrices $A$, $b$ ou $p$ : la gestion des contraintes repose exclusivement sur la pénalité extérieure $\beta = 10^5$ intégrée à la fonction objectif $f(x)$ (Éq.~\ref{eq:mkp_obj}). La population $Q(t) = \{q_1^{(t)}, \dots, q_{N_{\text{pop}}}^{(t)}\}$ de taille $N_{\text{pop}} = 30$ est associée à une mémoire d'attracteurs $B(t) = \{b_1^{(t)}, \dots, b_{N_{\text{pop}}}^{(t)}\}$.
+\begin{itemize}
+    \item \textbf{Étape 1 (Initialisation équiprobable, 30 évaluations) :} tous les angles sont initialisés à $\theta_{ij}^{(0)} = \frac{\pi}{4}$ ($\forall i \in \{1,\dots,N_{\text{pop}}\}, \forall j \in \{1,\dots,N\}$), soit $|\alpha_{ij}^{(0)}|^2 = |\beta_{ij}^{(0)}|^2 = \frac{1}{2}$ (superposition uniforme). Une première observation produit $P(0) = \{x_1^{(0)},\dots,x_{N_{\text{pop}}}^{(0)}\}$, évaluée par $f$ et copiée dans $B(0) \leftarrow P(0)$.
+    \item \textbf{Étape 2 (Observation et évaluation) :} à chaque génération $t \in \{1,\dots,T_{\max}-1\}$, chaque individu $q_i^{(t)}$ est observé selon $x_{ij}^{(t)} = \mathbb{I}\bigl(u_{ij}^{(t)} < \sin^2\theta_{ij}^{(t)}\bigr)$, puis évalué par $f(x_i^{(t)})$ via le compteur strict d'évaluations.
+    \item \textbf{Étape 3 (Porte de rotation de Han \& Kim) :} conformément à la table de consultation standard de Han \& Kim \cite{han2002} dans le premier quadrant ($\alpha_{ij}, \beta_{ij} \ge 0$), une rotation d'angle $\Delta\theta = 0{,}01\pi$ n'est appliquée que lorsque la solution observée $x_i^{(t)}$ est de coût strictement supérieur (pire) à son attracteur $b_i^{(t-1)}$ et que les bits diffèrent ($x_{ij}^{(t)} \neq b_{ij}^{(t-1)}$) :
+    \begin{equation}
+        \theta_{ij}^{(t+1)} = \operatorname{clip}_{[0,\,\pi/2]}\!\Bigl(\theta_{ij}^{(t)} + \Delta\theta \cdot \bigl(b_{ij}^{(t-1)} - x_{ij}^{(t)}\bigr) \cdot \mathbb{I}\bigl(f(x_i^{(t)}) > f(b_i^{(t-1)})\bigr)\Bigr).
+        \label{eq:qea_rot}
+    \end{equation}
+    Si $b_{ij}^{(t-1)} = 1$ et $x_{ij}^{(t)} = 0$, $\theta_{ij}$ augmente de $+\Delta\theta$ (accroissant $\sin^2\theta_{ij}$) ; si $b_{ij}^{(t-1)} = 0$ et $x_{ij}^{(t)} = 1$, $\theta_{ij}$ diminue de $-\Delta\theta$.
+    \item \textbf{Étape 4 (Mise à jour des attracteurs et migrations) :} si $f(x_i^{(t)}) < f(b_i^{(t-1)})$, alors $b_i^{(t)} \leftarrow x_i^{(t)}$. Toutes les $G_{\text{glob}} = 100$ générations, une \textit{migration globale} copie le meilleur attracteur $b^* = \arg\min_{b \in B} f(b)$ dans tous les éléments de $B(t)$ ; aux autres générations, une \textit{migration locale} propage le meilleur attracteur au sein de chaque sous-groupe de taille $g = 5$.
+\end{itemize}
+
+\vspace{2pt}
+\noindent
+\begin{minipage}[t]{0.53\textwidth}
+\colorbox{softgray}{%
+\parbox{0.96\textwidth}{%
+\footnotesize
+\textbf{Algorithme 1 : Méthode initiale \texttt{QEA} (Han \& Kim, 2002)}\\[2pt]
+\textbf{Entrées :} Fonction coût $f$, dimension $N$, budget $B = 30\,000$, $N_{\text{pop}}=30$, $\Delta\theta=0{,}01\pi$, $g=5$, $G_{\text{glob}}=100$.\\
+1: Initialiser $\theta_{ij} \leftarrow \pi/4$ pour $i=1..N_{\text{pop}}$, $j=1..N$ ; $t \leftarrow 0$\\
+2: Observer $X \leftarrow \mathbb{I}(U < \sin^2\theta)$ ; évaluer $F \leftarrow f(X)$ \hfill \textit{(30 éval.)}\\
+3: $B \leftarrow X$ ; $F_B \leftarrow F$\\
+4: \textbf{Tant que} $\text{éval\_restantes} \ge N_{\text{pop}}$ \textbf{faire}\\
+5: \hspace{1em} $t \leftarrow t + 1$ ; Observer $X \leftarrow \mathbb{I}(U < \sin^2\theta)$\\
+6: \hspace{1em} Évaluer $F \leftarrow f(X)$ \hfill \textit{($+30$ éval.)}\\
+7: \hspace{1em} \textbf{Pour} $i = 1..N_{\text{pop}}$ \textbf{si} $F_i > F_{B,i}$ : $\theta_i \leftarrow \operatorname{clip}_{[0,\pi/2]}(\theta_i + \Delta\theta(B_i - X_i))$\\
+8: \hspace{1em} \textbf{Pour} $i = 1..N_{\text{pop}}$ \textbf{si} $F_i < F_{B,i}$ : $B_i \leftarrow X_i$, $F_{B,i} \leftarrow F_i$\\
+9: \hspace{1em} \textbf{Si} $t \bmod G_{\text{glob}} = 0$ : migration globale sur $B$ \textbf{sinon} migration locale ($g=5$)\\
+10: \textbf{Retourner} $g^* = \arg\min f$ et $f(g^*)$
+}}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+\footnotesize
+\textbf{Tableau 1 : Paramètres de QEA initiale et des références}\\[2pt]
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Méthode} & \textbf{Paramètre} & \textbf{Valeur retenue} \\
+\midrule
+\textbf{Communs} & Population $N_{\text{pop}}$ & $30$ individus \\
+ & Itérations $T_{\max}$ & $1000$ générations \\
+ & Budget maximal $B$ & $30\,000$ évaluations \\
+ & Répétitions / instance & $25$ runs indépendants \\
+\midrule
+\textbf{QEA init.} & Angle initial $\theta_{ij}^{(0)}$ & $\pi/4$ ($p_0 = 0{,}5$) \\
+ & Pas de rotation $\Delta\theta$ & $0{,}01\pi \approx 1{,}8^\circ$ \\
+ & Taille de groupe $g$ & $5$ (6 sous-groupes) \\
+ & Période globale $G_{\text{glob}}$ & $100$ générations \\
+\midrule
+\textbf{BPSO réf.} & Inertie $w$, $c_1, c_2$, $V_{\max}$ & $0{,}9 \to 0{,}4$, $c_1=c_2=2$, $6$ \\
+\textbf{BGA réf.} & Tournoi $k$, $p_c$, $p_m$, élite & $k=2$, $0{,}9$, $1/N$, $1$ \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+% ============================================================================
+% SECTION 3 : DESCRIPTION DÉTAILLÉE DE LA MÉTHODE AMÉLIORÉE (HQEA)
+% ============================================================================
+\section{Description détaillée de la méthode améliorée : HQEA mémétique duale}
+
+\textbf{Analyse des limites de la méthode initiale et justification des améliorations.}
+L'analyse expérimentale de la QEA initiale met en évidence trois verrous structurels lorsque la dimension $N$ croît ($N \ge 50$) :
+(1)~\textit{la falaise de pénalité} ($\beta = 10^5$) : le moindre dépassement unitaire d'une contrainte dégrade $f(x)$ de $+10^5$, érigeant une barrière infranchissable entre bassins réalisables séparés par une transition d'ajout/retrait ;
+(2)~\textit{la saturation irréversible des Q-bits} : lorsque $\theta_{ij}$ atteint $0$ ou $\pi/2$, $\sin^2\theta_{ij} \in \{0,1\}$ fige définitivement la variable $x_j$ ;
+(3)~\textit{l'imprécision de l'utilité duale près de la frontière entière} : un opérateur de réparation purement statique basé sur la relaxation linéaire continue échoue lorsque le remplacement optimal requiert de substituer deux petits objets à un objet de profit supérieur.
+Pour lever ces trois verrous tout en respectant strictement le budget de $30\,000$ évaluations, notre méthode améliorée \textbf{HQEA} (\textit{Hybrid Memetic Quantum-Inspired Evolutionary Algorithm}) intègre cinq mécanismes complémentaires :
+
+\begin{enumerate}
+    \item \textbf{M1 --- Opérateur de projection-réparation duale de Chu \& Beasley (1998) :}
+    Lors de l'initialisation du solveur sur une instance, la relaxation linéaire continue (LP) du MKP ($\max p^\top x$ s.c. $Ax \le b, x \in [0,1]^N$) est résolue par la méthode duale du simplexe (\texttt{HiGHS}) afin d'extraire le vecteur des variables duales optimales $w^* = (w_1^*,\dots,w_M^*)^\top \in \mathbb{R}_+^M$ (avec repli automatique $w_i = 1/b_i$). Chaque objet $j$ reçoit la pseudo-utilité de substitution (\textit{surrogate utility}) \cite{chu1998} :
+    \begin{equation}
+        u_j = \frac{p_j}{\sum_{i=1}^M w_i^* a_{ij} + \varepsilon}, \qquad \pi = \operatorname{argsort}_{\text{décroissant}}(u_1,\dots,u_N).
+        \label{eq:surrogate_u}
+    \end{equation}
+    L'opérateur de réparation $\mathcal{R}(x)$ projette toute solution observée $x \in \{0,1\}^N$ sur la frontière Pareto-optimale réalisable en deux passes vectorisées : \textbf{(a)~Phase DROP :} si $(Ax > b)$, les objets sélectionnés ($x_j=1$) sont retirés dans l'ordre croissant de $u_j$ jusqu'à rétablissement de $Ax \le b$ ; \textbf{(b)~Phase ADD :} les objets absents ($x_j=0$) sont insérés dans l'ordre décroissant de $u_j$ tant que $a_{\cdot,j} \le b - Ax$.
+
+    \item \textbf{M2 --- Porte quantique $H_\epsilon$ (Han \& Kim, 2004) et pas de rotation adaptatif $\Delta\theta(e)$ :}
+    Pour interdire l'absorption des Q-bits en $0$ ou $1$, chaque mise à jour angulaire est bornée par la porte $H_\epsilon$ \cite{han2004} sur $[\theta_{\min}, \frac{\pi}{2}-\theta_{\min}]$ avec $\theta_{\min} = \arcsin(\sqrt{1/N})$, garantissant une probabilité minimale de mutation quantique $\epsilon = 1/N$ par bit. Parallèlement, le pas de rotation décroît linéairement en fonction du nombre cumulé d'évaluations $e \in [0, B]$ :
+    \begin{equation}
+        \Delta\theta(e) = \Delta\theta_{\max} - (\Delta\theta_{\max} - \Delta\theta_{\min})\frac{e}{B}, \qquad \Delta\theta_{\max} = 0{,}05\pi, \quad \Delta\theta_{\min} = 0{,}005\pi,
+    \end{equation}
+    assurant une transition progressive d'une exploration globale rapide ($9^\circ$) vers une exploitation fine ($0{,}9^\circ$).
+
+    \item \textbf{M3 --- Recherche locale lamarckienne et réparation ciblée à soulagement plafonné (contribution originale) :}
+    Dès que la meilleure solution globale $g^*$ progresse, une recherche locale à première amélioration (\textit{first-improvement}) d'au plus $L_{\max} = 2N$ évaluations explore trois voisinages complémentaires autour de $x = g^*$ :
+    \begin{itemize}
+        \item $\mathcal{N}_1(x)$ (\textit{Insertion forcée + DROP statique}) : pour $j \notin S(x)$, forcer $x_j \leftarrow 1$, appliquer $\mathcal{R}(x, \text{keep}=j)$ sans retirer $j$.
+        \item $\mathcal{N}_{1b}(x)$ (\textit{Insertion forcée + DROP ciblé à soulagement plafonné}) : lorsque l'insertion de $j$ viole certaines contraintes ($R_i(x) = \sum_k a_{ik}x_k > b_i$), l'ordre statique $u_k$ peut éliminer à tort un objet lourd de très fort profit dont le poids $a_{ik} \gg R_i(x) - b_i$ excède largement le déficit réel. Nous définissons le \textbf{soulagement effectif plafonné} d'un objet $k \neq j$ par :
+        \begin{equation}
+            \rho_k(x) = \sum_{i \,:\, R_i(x) > b_i} \frac{\min\bigl(a_{ik},\, R_i(x) - b_i\bigr)}{R_i(x) - b_i}, \qquad k^* = \arg\min_{k \in S(x)\setminus\{j\}} \frac{p_k}{\rho_k(x)},
+            \label{eq:capped_relief}
+        \end{equation}
+        qui retire itérativement l'objet minimisant le profit perdu par fraction effective de déficit résorbé, suivi de la phase ADD. Sur l'instance la plus difficile (\texttt{F25}, $N=80$), cet opérateur permet de remplacer simultanément deux petits objets ($p_{39}+p_{77}=65$) par un objet optimal ($p_{51}=68$) là où la réparation statique échouait en supprimant un objet majeur ($p_{53}=192$).
+        \item $\mathcal{N}_2(x)$ (\textit{Retrait forcé + ADD avec interdiction}) : pour $i \in S(x)$, poser $x_i \leftarrow 0$ et appliquer ADD en interdisant la réinsertion de $i$ ($\text{ban}=i$).
+    \end{itemize}
+    \textbf{Comptabilisation stricte :} chaque voisin distinct $y \neq x$ généré est évalué par $f(y)$ et \textbf{décompté du budget $B = 30\,000$}. La solution améliorée remplace directement l'attracteur élite $B_{i^*}$ (\textit{apprentissage lamarckien}).
+
+    \item \textbf{M4 \& M5 --- Élimination des doublons, migration accélérée ($G_{\text{glob}}=20$) et redémarrage ILS ($S=50$) :}
+    Si une solution réparée $x_i$ est identique à $b_i$ ou $g^*$, $k_{\text{pert}} = 2$ bits aléatoires sont inversés avant réparation afin de ne jamais gaspiller une évaluation de $f$ sur un doublon. Enfin, après $S=50$ générations sans amélioration de $g^*$, les angles $\theta$ sont réinitialisés à $\pi/4$ et une perturbation de $g^*$ (retrait aléatoire de 3 objets présents, réparation et recherche locale) relance l'exploration dans un nouveau bassin d'attraction.
+\end{enumerate}
+
+\vspace{2pt}
+\colorbox{softgray}{%
+\parbox{0.985\textwidth}{%
+\footnotesize
+\textbf{Algorithme 2 : Méthode améliorée \texttt{HQEA} (QEA hybride mémétique à réparation duale et soulagement plafonné)}\\[2pt]
+\textbf{Entrées :} Instance $(A, b, p)$, fonction coût comptée $f$, budget $B=30\,000$, $N_{\text{pop}}=30$, $\Delta\theta_{\max}=0{,}05\pi$, $\Delta\theta_{\min}=0{,}005\pi$, $g=5$, $G_{\text{glob}}=20$, $L_{\max}=2N$, $S=50$.\\
+1: Pré-calculer les poids duaux LP $w^*$, les utilités $u_j$ (Éq.~\ref{eq:surrogate_u}), $\theta_{\min} \leftarrow \arcsin(\sqrt{1/N})$, $\theta_{\max} \leftarrow \pi/2 - \theta_{\min}$ ; initialiser $\theta_{ij} \leftarrow \pi/4$\\
+2: Observer et réparer $X_i \leftarrow \mathcal{R}(\text{Observe}(\theta_i))$ ($\forall i=1..N_{\text{pop}}$) ; évaluer $F \leftarrow f(X)$ \hfill \textit{(30 éval.)}\\
+3: $B \leftarrow X$, $F_B \leftarrow F$ ; $i^* \leftarrow \arg\min F_B$ ; $(B_{i^*}, F_{B,i^*}) \leftarrow \text{RechercheLocale}(B_{i^*}, F_{B,i^*}, f, \mathcal{R}, L_{\max})$ ; $(g^*, f^*) \leftarrow (\text{best\_x}, \text{best\_f})$ ; $t \leftarrow 0$, $t_{\text{imp}} \leftarrow 0$\\
+4: \textbf{Tant que} $f.\text{remaining} > 0$ \textbf{faire}\\
+5: \hspace{1em} $t \leftarrow t+1$ ; $\Delta\theta \leftarrow \Delta\theta_{\max} - (\Delta\theta_{\max}-\Delta\theta_{\min})\cdot (f.\text{n\_evals}/B)$\\
+6: \hspace{1em} \textbf{Pour} $i=1..N_{\text{pop}}$ : $X_i \leftarrow \mathcal{R}(\text{Observe}(\theta_i))$ ; \textbf{si} $X_i \in \{B_i, g^*\}$ : inverser $k_{\text{pert}}=2$ bits aléatoires de $X_i$ et appliquer $\mathcal{R}(X_i)$\\
+7: \hspace{1em} Évaluer $F \leftarrow f(X)$ (dans la limite de $f.\text{remaining}$) ; \textbf{si} moins de $N_{\text{pop}}$ évaluations disponibles : \textbf{sortir}\\
+8: \hspace{1em} \textbf{Pour} $i=1..N_{\text{pop}}$ \textbf{si} $F_i > F_{B,i}$ : $\theta_i \leftarrow \operatorname{clip}_{[\theta_{\min}, \theta_{\max}]}\bigl(\theta_i + \Delta\theta(B_i - X_i)\bigr)$ \hfill \textit{(Porte $H_\epsilon$ + rotation adaptative)}\\
+9: \hspace{1em} \textbf{Pour} $i=1..N_{\text{pop}}$ \textbf{si} $F_i < F_{B,i}$ : $B_i \leftarrow X_i$, $F_{B,i} \leftarrow F_i$\\
+10: \hspace{0.6em} \textbf{Si} $f.\text{best\_f} < f^*$ : $i^* \leftarrow \arg\min F_B$ ; $(B_{i^*}, F_{B,i^*}) \leftarrow \text{RechercheLocale}(B_{i^*}, F_{B,i^*}, f, \mathcal{R}, L_{\max})$ ; $(g^*, f^*) \leftarrow (\text{best\_x}, \text{best\_f})$ ; $t_{\text{imp}} \leftarrow t$\\
+11: \hspace{0.6em} Migration globale ($t \bmod G_{\text{glob}} = 0$) ou locale ($g=5$) sur $B$\\
+12: \hspace{0.6em} \textbf{Si} $t - t_{\text{imp}} \ge S$ \textbf{et} $f.\text{remaining} > 0$ : $\theta \leftarrow \pi/4$, $F_B \leftarrow +\infty$ ; perturber 3 objets de $g^*$, réparer, évaluer et appliquer $\text{RechercheLocale}$ ; $t_{\text{imp}} \leftarrow t$\\
+13: \textbf{Retourner} $g^*, f^*$ \quad (\textbf{Sous-routine} $\text{RechercheLocale}(x, f_x, f, \mathcal{R}, L_{\max})$ : parcourt aléatoirement $\mathcal{N}_1(x) \cup \mathcal{N}_{1b}(x) \cup \mathcal{N}_2(x)$ en première amélioration tant que $\text{used} < L_{\max}$ et $f.\text{remaining} > 0$, en appelant $f(y)$ sur chaque voisin distinct $y \neq x$).
+}}
+
+\newpage
+% ============================================================================
+% SECTION 4 : TABLEAU RÉCAPITULATIF DES RÉSULTATS EXPÉRIMENTAUX (F01 À F30)
+% ============================================================================
+\section{Tableau récapitulatif des résultats expérimentaux sur les 30 fonctions (\texttt{F01} à \texttt{F30})}
+
+Conformément au protocole expérimental, chaque algorithme (\texttt{BPSO} binaire, \texttt{BGA} binaire, \texttt{QEA} initiale et \texttt{HQEA} améliorée) a été exécuté \textbf{25 fois de manière indépendante} sur chacune des \textbf{30 instances} avec un budget strict de \textbf{30\,000 évaluations} par exécution ($4 \times 30 \times 25 = 3\,000$ exécutions, soit $9 \times 10^7$ évaluations de $f$). Toutes les valeurs de moyenne et d'écart-type sont reportées avec \textbf{un seul chiffre significatif après la virgule}. La dernière colonne ($\overline{\text{FE}}_{\text{HQEA}}$) indique le nombre moyen d'évaluations nécessaires à \texttt{HQEA} pour atteindre l'optimum global $f^*$.
+
+\vspace{2pt}
+\begin{center}
+\renewcommand{\arraystretch}{1.05}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ccr rrr rrr rrr >{\columncolor{softgray}}r>{\columncolor{softgray}}r>{\columncolor{softgray}}c r@{}}
+\toprule
+\multirow{2}{*}{\textbf{Inst.}} & \multirow{2}{*}{$N$} & \multirow{2}{*}{$f^*$ \textbf{(Opt.)}} &
+\multicolumn{3}{c}{\textbf{BPSO binaire (Réf.)}} &
+\multicolumn{3}{c}{\textbf{BGA binaire (Réf.)}} &
+\multicolumn{3}{c}{\textbf{QEA initiale (Base)}} &
+\multicolumn{3}{>{\columncolor{softgray}}c}{\textbf{HQEA améliorée (Proposée)}} &
+\multirow{2}{*}{$\overline{\text{FE}}_{\text{HQEA}}$} \\
+\cmidrule(lr){4-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12} \cmidrule(lr){13-15}
+ & & & \textbf{Moy.} & \textbf{Éc.-t.} & \textbf{Succ.} & \textbf{Moy.} & \textbf{Éc.-t.} & \textbf{Succ.} & \textbf{Moy.} & \textbf{Éc.-t.} & \textbf{Succ.} & \textbf{Moy.} & \textbf{Éc.-t.} & \textbf{Succ.} & \\
+\midrule
+\textbf{F01} & 30 & -4554.0 & -4535.8 & 29.7 & 12/25 & -4553.2 & 4.0 & 24/25 & -4548.0 & 22.2 & 22/25 & \textbf{-4554.0} & \textbf{0.0} & \textbf{25/25} & 75 \\
+\textbf{F02} & 30 & -4536.0 & -4521.4 & 14.2 & 9/25 & -4533.5 & 6.5 & 18/25 & -4528.0 & 15.6 & 16/25 & \textbf{-4536.0} & \textbf{0.0} & \textbf{25/25} & 133 \\
+\textbf{F03} & 30 & -4115.0 & -4092.9 & 22.4 & 6/25 & -4107.4 & 20.9 & 22/25 & -4092.5 & 32.4 & 14/25 & \textbf{-4115.0} & \textbf{0.0} & \textbf{25/25} & 61 \\
+\textbf{F04} & 30 & -4561.0 & -4552.7 & 15.2 & 19/25 & -4561.0 & 0.0 & 25/25 & -4558.8 & 11.2 & 24/25 & \textbf{-4561.0} & \textbf{0.0} & \textbf{25/25} & 32 \\
+\textbf{F05} & 30 & -4514.0 & -4497.7 & 27.0 & 18/25 & -4514.0 & 0.0 & 25/25 & -4514.0 & 0.0 & 25/25 & \textbf{-4514.0} & \textbf{0.0} & \textbf{25/25} & 29 \\
+\midrule
+\textbf{F06} & 40 & -5557.0 & -5452.4 & 37.4 & 0/25 & -5544.8 & 11.0 & 9/25 & -5538.8 & 13.5 & 5/25 & \textbf{-5557.0} & \textbf{0.0} & \textbf{25/25} & 167 \\
+\textbf{F07} & 40 & -5567.0 & -5454.4 & 56.2 & 0/25 & -5560.0 & 9.7 & 16/25 & -5554.9 & 20.1 & 16/25 & \textbf{-5567.0} & \textbf{0.0} & \textbf{25/25} & 89 \\
+\textbf{F08} & 40 & -5605.0 & -5505.0 & 46.4 & 0/25 & -5600.8 & 8.3 & 8/25 & -5588.9 & 28.4 & 7/25 & \textbf{-5605.0} & \textbf{0.0} & \textbf{25/25} & 1112 \\
+\textbf{F09} & 40 & -5246.0 & -5113.9 & 83.2 & 0/25 & -5241.4 & 12.8 & 22/25 & -5238.2 & 16.1 & 20/25 & \textbf{-5246.0} & \textbf{0.0} & \textbf{25/25} & 46 \\
+\midrule
+\textbf{F10} & 50 & -6339.0 & -5961.5 & 107.2 & 0/25 & -6328.6 & 18.4 & 13/25 & -6320.4 & 25.0 & 9/25 & \textbf{-6339.0} & \textbf{0.0} & \textbf{25/25} & 147 \\
+\textbf{F11} & 50 & -5643.0 & -5176.8 & 111.6 & 0/25 & -5603.2 & 48.3 & 7/25 & -5602.2 & 58.3 & 10/25 & \textbf{-5643.0} & \textbf{0.0} & \textbf{25/25} & 26 \\
+\textbf{F12} & 50 & -6339.0 & -5867.1 & 100.1 & 0/25 & -6328.5 & 20.7 & 14/25 & -6297.7 & 74.2 & 15/25 & \textbf{-6339.0} & \textbf{0.0} & \textbf{25/25} & 79 \\
+\textbf{F13} & 50 & -6159.0 & -5675.0 & 99.7 & 0/25 & -6146.5 & 25.7 & 18/25 & -6129.7 & 49.5 & 17/25 & \textbf{-6159.0} & \textbf{0.0} & \textbf{25/25} & 67 \\
+\midrule
+\textbf{F14} & 60 & -6954.0 & -6203.7 & 108.2 & 0/25 & -6931.8 & 31.8 & 14/25 & -6923.3 & 45.6 & 14/25 & \textbf{-6954.0} & \textbf{0.0} & \textbf{25/25} & 53 \\
+\textbf{F15} & 60 & -7486.0 & -6697.0 & 147.5 & 0/25 & -7466.6 & 24.0 & 13/25 & -7466.7 & 26.5 & 15/25 & \textbf{-7486.0} & \textbf{0.0} & \textbf{25/25} & 87 \\
+\textbf{F16} & 60 & -7289.0 & -6683.5 & 123.6 & 0/25 & -7274.3 & 20.1 & 6/25 & -7274.1 & 25.3 & 3/25 & \textbf{-7289.0} & \textbf{0.0} & \textbf{25/25} & 708 \\
+\textbf{F17} & 60 & -8633.0 & -8272.4 & 78.2 & 0/25 & -8622.4 & 7.1 & 5/25 & -8621.6 & 11.5 & 8/25 & \textbf{-8633.0} & \textbf{0.0} & \textbf{25/25} & 104 \\
+\midrule
+\textbf{F18} & 70 & -9580.0 & -8885.2 & 107.1 & 0/25 & -9535.0 & 22.4 & 0/25 & -9535.2 & 39.7 & 2/25 & \textbf{-9580.0} & \textbf{0.0} & \textbf{25/25} & 3675 \\
+\textbf{F19} & 70 & -7698.0 & -6680.2 & 163.9 & 0/25 & -7667.3 & 33.0 & 7/25 & -7630.0 & 56.9 & 3/25 & \textbf{-7698.0} & \textbf{0.0} & \textbf{25/25} & 148 \\
+\textbf{F20} & 70 & -9450.0 & -8577.4 & 201.4 & 0/25 & -9431.9 & 18.4 & 5/25 & -9423.4 & 31.0 & 7/25 & \textbf{-9450.0} & \textbf{0.0} & \textbf{25/25} & 214 \\
+\textbf{F21} & 70 & -9074.0 & -8050.4 & 242.7 & 0/25 & -9047.2 & 22.4 & 7/25 & -9046.3 & 32.2 & 11/25 & \textbf{-9074.0} & \textbf{0.0} & \textbf{25/25} & 144 \\
+\midrule
+\textbf{F22} & 80 & -8947.0 & -7527.9 & 165.0 & 0/25 & -8861.2 & 46.9 & 2/25 & -8884.3 & 35.4 & 1/25 & \textbf{-8947.0} & \textbf{0.0} & \textbf{25/25} & 1142 \\
+\textbf{F23} & 80 & -8344.0 & -6919.5 & 247.2 & 0/25 & -8287.7 & 49.0 & 3/25 & -8273.2 & 58.0 & 1/25 & \textbf{-8344.0} & \textbf{0.0} & \textbf{25/25} & 164 \\
+\textbf{F24} & 80 & -10220.0 & -9340.6 & 115.2 & 0/25 & -10172.7 & 24.8 & 1/25 & -10175.2 & 30.8 & 4/25 & \textbf{-10220.0} & \textbf{0.0} & \textbf{25/25} & 323 \\
+\textbf{F25} & 80 & -9939.0 & -8806.8 & 153.7 & 0/25 & -9902.1 & 16.8 & 0/25 & -9898.9 & 40.9 & 1/25 & \textbf{-9939.0} & \textbf{0.0} & \textbf{25/25} & 800 \\
+\midrule
+\textbf{F26} & 90 & -9584.0 & -7749.5 & 182.0 & 0/25 & -9530.4 & 34.0 & 0/25 & -9502.3 & 74.8 & 0/25 & \textbf{-9584.0} & \textbf{0.0} & \textbf{25/25} & 1416 \\
+\textbf{F27} & 90 & -9819.0 & -8037.1 & 197.7 & 0/25 & -9738.0 & 78.9 & 2/25 & -9692.2 & 116.6 & 6/25 & \textbf{-9819.0} & \textbf{0.0} & \textbf{25/25} & 110 \\
+\textbf{F28} & 90 & -9492.0 & -7589.6 & 205.6 & 0/25 & -9415.8 & 47.2 & 1/25 & -9411.4 & 61.0 & 2/25 & \textbf{-9492.0} & \textbf{0.0} & \textbf{25/25} & 104 \\
+\textbf{F29} & 90 & -9410.0 & -7529.8 & 225.6 & 0/25 & -9331.4 & 53.7 & 3/25 & -9310.4 & 62.3 & 0/25 & \textbf{-9410.0} & \textbf{0.0} & \textbf{25/25} & 160 \\
+\textbf{F30} & 90 & -11191.0 & -9961.5 & 184.9 & 0/25 & -11161.5 & 21.3 & 2/25 & -11154.2 & 23.4 & 0/25 & \textbf{-11191.0} & \textbf{0.0} & \textbf{25/25} & 952 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Moyenne globale (30 inst.)}} &
+$-6664.0$ & $120.0$ & $64/750$ &
+$-7366.7$ & $24.6$ & $292/750$ &
+$-7357.8$ & $37.9$ & $278/750$ &
+$\mathbf{-7394.8}$ & $\mathbf{0.0}$ & $\mathbf{750/750}$ & $\mathbf{412}$ \\
+\multicolumn{3}{@{}l}{\textbf{Taux de succès global (\%)}} &
+\multicolumn{3}{c}{$8.5\%$ (0/30 à 25/25)} &
+\multicolumn{3}{c}{$38.9\%$ (2/30 à 25/25)} &
+\multicolumn{3}{c}{$37.1\%$ (1/30 à 25/25)} &
+\multicolumn{3}{>{\columncolor{softgray}}c}{$\mathbf{100.0\%}$ (\textbf{30/30 à 25/25})} & --- \\
+\multicolumn{3}{@{}l}{\textbf{Gap relatif moyen à $f^*$}} &
+\multicolumn{3}{c}{$8.5187\%$} &
+\multicolumn{3}{c}{$0.3337\%$} &
+\multicolumn{3}{c}{$0.4591\%$} &
+\multicolumn{3}{>{\columncolor{softgray}}c}{$\mathbf{0.0000\%}$} & --- \\
+\multicolumn{3}{@{}l}{\textbf{Test Wilcoxon vs HQEA}} &
+\multicolumn{3}{c}{$30/0/0$ ($p = 9.3 \times 10^{-10}$)} &
+\multicolumn{3}{c}{$28/2/0$ ($p = 1.9 \times 10^{-6}$)} &
+\multicolumn{3}{c}{$29/1/0$ ($p = 1.3 \times 10^{-6}$)} &
+\multicolumn{3}{>{\columncolor{softgray}}c}{\textbf{Référence (1\textsuperscript{er} rang)}} & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{center}
+
+\vspace{3pt}
+\textbf{Analyse statistique non paramétrique (test des rangs signés de Wilcoxon) :}
+Sur les 30 moyennes d'instances, \texttt{HQEA} domine strictement \texttt{BPSO} sur $30/30$ instances ($p = 9{,}31 \times 10^{-10}$), \texttt{QEA} initiale sur $29/30$ instances (1 ex-aequo sur \texttt{F05} où les deux méthodes atteignent $-4514{,}0$, $0$ défaite, $p = 1{,}28 \times 10^{-6}$) et \texttt{BGA} sur $28/30$ instances (2 ex-aequo sur \texttt{F04} et \texttt{F05}, $0$ défaite, $p = 1{,}89 \times 10^{-6}$). Sur l'ensemble des $750$ exécutions appariées par graine aléatoire, les $p$-values de Wilcoxon atteignent respectivement $2{,}76 \times 10^{-114}$ (vs BPSO), $4{,}51 \times 10^{-77}$ (vs BGA) et $2{,}33 \times 10^{-79}$ (vs QEA initiale), confirmant une supériorité statistiquement indiscutable au seuil $\alpha = 10^{-6}$.
+
+\newpage
+% ============================================================================
+% SECTION 5 : GRAPHIQUES DE CONVERGENCE (F05, F13, F21 ET F30)
+% ============================================================================
+\section{Graphiques de convergence sur les instances \texttt{F05}, \texttt{F13}, \texttt{F21} et \texttt{F30}}
+
+La Figure~\ref{fig:conv} présente les courbes de convergence en couleur des quatre algorithmes (\texttt{BPSO} binaire, \texttt{BGA} binaire, \texttt{QEA} initiale et \texttt{HQEA} améliorée) pour les quatre instances demandées : \texttt{F05} ($N=30$), \texttt{F13} ($N=50$), \texttt{F21} ($N=70$) et \texttt{F30} ($N=90$), établies en fonction du \textbf{nombre cumulé d'évaluations de la fonction objectif} sur un budget identique de $30\,000$ évaluations (moyenne $\pm$ écart-type sur les 25 exécutions). Un encart à échelle logarithmique détaille la dynamique des $2\,000$ premières évaluations au voisinage de l'optimum $f^*$.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.99\textwidth]{figures/convergence_F05_F13_F21_F30.pdf}
+    \vspace{-5pt}
+    \caption{Courbes de convergence comparées sur \texttt{F05}, \texttt{F13}, \texttt{F21} et \texttt{F30} (moyenne et bande $\pm 1$ écart-type sur 25 exécutions indépendantes en fonction du nombre cumulé d'évaluations de $f$).}
+    \label{fig:conv}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/profil_et_ablation.pdf}
+    \vspace{-5pt}
+    \caption{(a)~Profil de performance empirique cumulé sur l'ensemble des 750 exécutions (proportion d'exécutions ayant atteint $f^*$ en fonction du budget d'évaluations). (b)~Étude d'ablation des composantes de \texttt{HQEA} sur \{\texttt{F05}, \texttt{F13}, \texttt{F21}, \texttt{F25}, \texttt{F30}\} (125 exécutions par variante).}
+    \label{fig:abl}
+\end{figure}
+
+\newpage
+\noindent
+\begin{minipage}{\textwidth}
+\centering
+\footnotesize
+\textbf{Tableau 2 : Étude d'ablation expérimentale des composantes de HQEA sur 5 instances représentatives (25 runs/instance)}\\[3pt]
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc cc@{}}
+\toprule
+\textbf{Variante algorithmique} & \textbf{F05 ($N=30$)} & \textbf{F13 ($N=50$)} & \textbf{F21 ($N=70$)} & \textbf{F25 ($N=80$)} & \textbf{F30 ($N=90$)} & \textbf{Succès total} & $\overline{\text{FE}}$ \\
+\midrule
+V0 : QEA initiale (pénalité seule) & -4514.0 $\pm$ 0.0 & -6129.7 $\pm$ 49.5 & -9046.3 $\pm$ 32.2 & -9898.9 $\pm$ 40.9 & -11154.2 $\pm$ 23.4 & \textbf{54/125} (43.2\%) & 12737 \\
+V1 : QEA + Réparation Chu-Beasley (LP) & -4514.0 $\pm$ 0.0 & -6159.0 $\pm$ 0.0 & -9074.0 $\pm$ 0.0 & -9934.4 $\pm$ 7.3 & -11191.0 $\pm$ 0.0 & \textbf{117/125} (93.6\%) & 1535 \\
+V2 : HQEA sans Recherche Locale & -4514.0 $\pm$ 0.0 & -6159.0 $\pm$ 0.0 & -9074.0 $\pm$ 0.0 & -9939.0 $\pm$ 0.0 & -11191.0 $\pm$ 0.0 & \textbf{125/125} (100.0\%) & 1542 \\
+V3 : HQEA sans $\Delta\theta$ adaptatif ni $H_\epsilon$ & -4514.0 $\pm$ 0.0 & -6159.0 $\pm$ 0.0 & -9074.0 $\pm$ 0.0 & -9938.8 $\pm$ 0.8 & -11191.0 $\pm$ 0.0 & \textbf{123/125} (98.4\%) & 1659 \\
+V4 : HQEA complet (méthode améliorée) & -4514.0 $\pm$ 0.0 & -6159.0 $\pm$ 0.0 & -9074.0 $\pm$ 0.0 & -9939.0 $\pm$ 0.0 & -11191.0 $\pm$ 0.0 & \textbf{125/125} (100.0\%) & 398 \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}
+\vspace{4pt}
+
+% ============================================================================
+% SECTION 6 : COMMENTAIRE DES RÉSULTATS ET CONCLUSION
+% ============================================================================
+\section{Commentaire des résultats}
+
+\colorbox{softgray}{%
+\parbox{0.985\textwidth}{%
+\textbf{Synthèse en trois observations clés (conformément au cahier des charges) :}
+\begin{enumerate}
+    \item \textbf{Gains apportés par l'amélioration et optimalité globale :} Alors que le BPSO binaire ($8{,}5\,\%$ de succès), le BGA binaire ($38{,}9\,\%$) et la QEA initiale ($37{,}1\,\%$) sont fortement pénalisés par la discontinuité de la fonction coût ($\beta = 10^5$) dès que $N \ge 50$, notre version améliorée \textbf{HQEA atteint l'optimum global exact $f^*$ sur la totalité des 30 instances du benchmark lors des 25 exécutions indépendantes ($750/750$ succès, gap relatif de $0{,}0\,\%$)}, améliorant le profit moyen de $+730{,}9$ unités par rapport au BPSO, $+37{,}0$ par rapport à la QEA initiale et $+28{,}2$ par rapport au BGA ($p < 2 \times 10^{-6}$ au test de Wilcoxon).
+    \item \textbf{Accélération spectaculaire de la convergence :} Les courbes de convergence sur \texttt{F05}, \texttt{F13}, \texttt{F21} et \texttt{F30} (Figure~\ref{fig:conv}) ainsi que l'étude d'ablation (Figure~\ref{fig:abl} et Tableau~2) démontrent que la synergie entre la réparation duale de Chu \& Beasley et la recherche locale lamarckienne à soulagement plafonné permet à HQEA de converger vers l'optimum en \textbf{412 évaluations en moyenne} sur le benchmark (soit $1{,}4\,\%$ du budget maximal de $30\,000$ évaluations, et $30\times$ plus vite que la QEA initiale).
+    \item \textbf{Régularité et robustesse parfaites :} L'écart-type de HQEA est strictement égal à \textbf{0,0 sur chacune des 30 fonctions} (\texttt{F01} à \texttt{F30}), garantissant une reproductibilité déterministe du résultat optimal indépendamment du tirage initial.
+\end{enumerate}
+}}
+
+\vspace{4pt}
+\renewcommand{\refname}{Références bibliographiques}
+\begin{thebibliography}{9}
+\footnotesize
+\setlength{\itemsep}{0pt}
+\bibitem{han2002} K.-H. Han and J.-H. Kim, ``Quantum-inspired evolutionary algorithm for a class of combinatorial optimization,'' \textit{IEEE Transactions on Evolutionary Computation}, vol.~6, no.~6, pp.~580--593, Dec. 2002.
+\bibitem{han2004} K.-H. Han and J.-H. Kim, ``Quantum-inspired evolutionary algorithms with a new termination criterion, $H_\epsilon$ gate, and two-phase scheme,'' \textit{IEEE Transactions on Evolutionary Computation}, vol.~8, no.~2, pp.~156--169, Apr. 2004.
+\bibitem{chu1998} P.~C. Chu and J.~E. Beasley, ``A genetic algorithm for the multidimensional knapsack problem,'' \textit{Journal of Heuristics}, vol.~4, no.~1, pp.~63--86, 1998.
+\bibitem{shih1979} W.~Shih, ``A branch and bound method for the multiconstraint zero-one knapsack problem,'' \textit{Journal of the Operational Research Society}, vol.~30, no.~4, pp.~369--378, 1979.
+\bibitem{freville2004} A.~Fréville, ``The multidimensional 0--1 knapsack problem: An overview,'' \textit{European Journal of Operational Research}, vol.~155, no.~1, pp.~1--21, 2004.
+\bibitem{patvardhan2016} C.~Patvardhan, S.~Bansal, and A.~Srivastav, ``Parallel Improved Quantum Inspired Evolutionary Algorithm to solve large size Quadratic Knapsack Problems,'' \textit{Swarm and Evolutionary Computation}, vol.~26, pp.~175--190, 2016.
+\bibitem{kennedy1997} J.~Kennedy and R.~C. Eberhart, ``A discrete binary version of the particle swarm algorithm,'' in \textit{Proc. IEEE Int. Conf. Systems, Man, and Cybernetics (SMC)}, vol.~5, pp.~4104--4108, 1997.
+\end{thebibliography}
+
+\end{document}

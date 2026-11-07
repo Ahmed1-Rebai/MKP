@@ -1,0 +1,46 @@
+# =====================================================================
+# 1. Fichiers de l'enseignante / cahier des charges (ignorés)
+# =====================================================================
+Description\ du\ mini\ projet2026.pdf
+*mini*projet2026.pdf
+competition2026.ipynb
+data_benchmark.pkl
+
+# =====================================================================
+# 2. Environnements virtuels, caches et scripts internes (ignorés)
+# =====================================================================
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+dev/
+*.npz
+summary_stats.json
+
+# =====================================================================
+# 3. Fichiers auxiliaires LaTeX / système (ignorés)
+# =====================================================================
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+.DS_Store
+*~
+*.swp
+
+# =====================================================================
+# Fichiers de travail du binôme conservés pour GitHub :
+# - MKP2026_QEA_HQEA_Rebai_Hammemi.ipynb
+# - tableau_resultats_30_instances.csv
+# - mknap2.txt
+# - Rapport_MKP2026_Rebai_Hammemi.pdf
+# - Rapport_MKP2026_Rebai_Hammemi.tex
+# - figures/
+# =====================================================================
